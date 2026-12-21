@@ -1,10 +1,12 @@
-captures/*
+captures/
+concepts/
 settings/*
 scale/*
 meters/*
+Todo/
 __pycache__/
 prediction/*
-MetersPerPx/*
+MetersPerPx/
 PxPerMapSquare/*
 thresholding/*
 temp/

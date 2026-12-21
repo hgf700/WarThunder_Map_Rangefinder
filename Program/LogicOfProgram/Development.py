@@ -1,4 +1,4 @@
-#for development
+#for developing 
 development=0
 showImagePLT=0
 writeImage=0
