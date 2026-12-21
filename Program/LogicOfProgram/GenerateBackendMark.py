@@ -2,13 +2,11 @@ import mss
 import cv2
 import numpy as np
 from pynput import mouse, keyboard
-import os
 import threading
 import functools
 from Program.LogicOfProgram.ReadFromFile import ReadFromFile
 from Program.LogicOfProgram.PathToPrograms import (
     settings_path,
-    prediction_raw_path
     )
 from Program.LogicOfProgram.Development import writeImage
 from Program.LogicOfProgram.logger import setup_logger
@@ -30,6 +28,10 @@ def load_settings_box():
         print(f"[!] too small value ({len(parts)}) in settings.txt: {parts}")
         return 0, 0, 0, 0
 
+    if len(parts) > 6:
+        logger.debug(f"too much values ({len(parts)}) in settings.txt: {parts}")
+        print(f"[!] too much values ({len(parts)}) in settings.txt: {parts}")
+
     try:
         MIN_X, MIN_Y, MAX_X, MAX_Y = map(int, parts[2:6])
         print(f"[OK] lodaded cordinates: {MIN_X}, {MIN_Y}, {MAX_X}, {MAX_Y}")
@@ -40,7 +42,7 @@ def load_settings_box():
         return 0, 0, 0, 0
 
         
-        # return tuple(map(int, read[2:6]))
+# return tuple(map(int, read[2:6]))
 def capture_region(x1, y1, x2, y2):
     """ ss only in allowed area of screen."""
     with mss.mss() as sct:
@@ -50,13 +52,11 @@ def capture_region(x1, y1, x2, y2):
         img_bgr = cv2.cvtColor(img_bgr, cv2.COLOR_BGRA2BGR)
         return img_bgr  
 
-#on capture flaga dla callback 
-# Python traktuje None jako False.
-def GenerateBackendMark(settings_path,prediction_raw_path,on_capture=None):
-# Parametry kółka do wizualnego feedbacku (BGR)
+#on capture flaga dla callback  Python traktuje None jako False.
+def GenerateBackendMark(prediction_raw_path,on_capture=None):
     radius1 = 8
     radius2 = 6
-    color1 = (0, 165, 255)  # pomarańczowy
+    color1 = (0, 165, 255)  # pomarańczowy bo bgr
     color2 = (39, 250, 0)   # zielony
     Alpha = 0.4 
         
@@ -99,8 +99,7 @@ def GenerateBackendMark(settings_path,prediction_raw_path,on_capture=None):
         cv2.imwrite(prediction_raw_path, img)
         print(f"[+] ss saved as {prediction_raw_path}")
 
-#callback 
-# Python traktuje None jako False.
+        #callback Python traktuje None jako False.
         if on_capture:
             on_capture("1")
 
@@ -108,8 +107,7 @@ def GenerateBackendMark(settings_path,prediction_raw_path,on_capture=None):
         if(writeImage==1):
             cv2.imshow("Preview", img)
             cv2.waitKey(500)
-        cv2.destroyAllWindows()
-
+            cv2.destroyAllWindows()
 
     def handle_region_click(x, y):
         """activate thread to handling mouse click."""
@@ -117,15 +115,9 @@ def GenerateBackendMark(settings_path,prediction_raw_path,on_capture=None):
         thread.daemon = True  # zakończy się razem z programem
         thread.start()
 
-
-    # ----- Listener myszy -----
     def on_click(x, y, button, pressed):
         nonlocal  alt_pressed
         if pressed:
-            # Blokuj środkowy i prawy przycisk
-            if button == mouse.Button.right or button == mouse.Button.middle:
-                print(f"[Ignore right and scroll]: {button}")
-                return
 
             if button==mouse.Button.left and pressed and alt_pressed:
                 print(f"alt+lpm in allowed are: {x},{y}")
@@ -155,4 +147,4 @@ def GenerateBackendMark(settings_path,prediction_raw_path,on_capture=None):
         ml.join()
 
 
-# GenerateBackendMark(settings_path,captures_folder)
+# GenerateBackendMark(captures_folder)

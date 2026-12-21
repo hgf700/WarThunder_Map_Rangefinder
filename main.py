@@ -1,10 +1,7 @@
 import threading 
 import queue
 import traceback
-import time
-from functools import partial
 from Program.LogicOfProgram.SettingsUI import SettingsUI
-# from Program.LogicOfProgram.InGameUI import InGameUI, mode_selected, mode_event
 from Program.LogicOfProgram.InGameUI import InGameUI
 from Program.LogicOfProgram.GenerateBackendMark import GenerateBackendMark
 from Program.LogicOfProgram.UsageOfYolo import UsageOfYolo
@@ -20,14 +17,13 @@ from Program.LogicOfProgram.Development import development
 logger = setup_logger(__name__)
 
 current_resolution = None
-
 task_queue = queue.Queue()
 
 def worker():
     """Worker to handle queue."""
     while True:
         task = task_queue.get()
-        if task is None:  # sygnał zakończenia
+        if task is None:  
             task_queue.task_done()
             print("[WORKER] stopped worker thread.")
             break
@@ -37,33 +33,22 @@ def worker():
                 print(f"[WORKER OK] result: {result}")
         except Exception as e:
             print(f"[WORKER ERR] {e}")
+            logger.warning(f"[WORKER ERR] '{e}'")
             traceback.print_exc()
         finally:
             task_queue.task_done()
 
 def handle_thread_exception(args):
     print("\n--- [Error in thread] ---")
-
     thread_name = getattr(args.thread, "name", "unknown thread")
     print(f"thread: {thread_name}")
     print(f"type: {args.exc_type.__name__}")
     print(f"mesage: {args.exc_value}")
-    print(f"is thread alive: {args.thread.is_alive() if args.thread else 'none data'}")
-
-    print("thread stack")
-    traceback.print_exception(args.exc_type, args.exc_value, args.exc_traceback)
-
-    # Lista aktywnych wątków
-    enumeration = threading.enumerate()
-    print(f"active thread ({len(enumeration)}):")
-    for i in enumeration:
-        print(f"  - {i.name} (alive={i.is_alive()})")
-
-    # Rozmiar stosu (globalny, nie dla konkretnego wątku)
-    size = threading.stack_size()
-    print(f"default size of thread stack: {size if size != 0 else 'system default'}")
+    print(
+        f"is thread alive: {args.thread.is_alive() if args.thread else 'none data'}"
+    )
     print("--- end thread exception ---\n")
-    logger.debug(f"thread error: ")
+    logger.debug("thread error: ")
 
 
 # funckja dla callback
@@ -84,26 +69,26 @@ def main():
     
     threading.Thread(target=worker, daemon=True, name="TaskQueueWorker").start()
 
-    # 📏 Ustawienia rozdzielczości
+    # setting resolution
     res = SettingsUI()
     if not res or res == "error":
         print("resolution not selected or error.")
         logger.debug(f"resolution not selected or error.")
         return
+    
     current_resolution = res
     print(f"setted resolution: {res}")
 
-    # 🎮 Uruchamiamy InGameUI (oddzielny wątek, działa do ESC/krzyżyka)
     InGameUI_thread = threading.Thread(target=InGameUI, name="InGameUIThread")
     InGameUI_thread.start()
 
-    # mode=mode_event.wait()
+    stop_event = threading.Event()
 
-    # ⚙️ Uruchamiamy backend (YOLO + callback)
+    # start of backend yolo callback
     print("[DEBUG] start backend_thread...execute callback when_capture_ready")
     backend_thread = threading.Thread(
         target=GenerateBackendMark,
-        args=(settings_path, prediction_raw_path, when_capture_ready),
+        args=(settings_path, prediction_raw_path, when_capture_ready, stop_event),
         daemon=True,
         name="GenerateMark"
     )
@@ -111,13 +96,17 @@ def main():
 
     print("[DEBUG] all threads are active. Program works in parallel.")
 
-    # czekamy aż użytkownik zamknie InGameUI
     InGameUI_thread.join()
     print("[INFO] InGameUI closed — closing program.")
 
+    stop_event.set()
     task_queue.put(None)
-    time.sleep(0.1)
+
+    print("[INFO] Waiting for backend thread to finish...")
+    backend_thread.join(timeout=3.0)
+
     task_queue.join()
+    print("[INFO] Program successfully closed.")
 
 if __name__ == "__main__":
     main()

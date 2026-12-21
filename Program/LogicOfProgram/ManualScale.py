@@ -1,6 +1,5 @@
 from tkinter import *
 from tkinter import ttk
-import os
 from Program.LogicOfProgram.ReadFromFile import ReadFromFile
 from Program.LogicOfProgram.PathToPrograms import scale_path
 import functools
@@ -34,13 +33,29 @@ def ManualScale(parent=None):
 
     def ScaleM_put():
         value = ScaleM_input.get().strip()
-        if value:
-            save_scale(value)
-            ScaleM_output.set(value)
-            result.set(value)
-            root.destroy()  # zamyka okno po kliknięciu „Set”
-            print(f"manual scale : {value}")
-            logger.debug(f"manual scale : {value}")
+
+        try:
+            numeric_value = float(value)
+        except ValueError:
+            error_val = "int only"
+            save_scale(error_val)
+            ScaleM_output.set(error_val)
+            result.set(error_val)
+            root.destroy()
+        
+            print(f"incorrect attempt to write scale: {value}")
+            logger.warning(
+                f"incorrect attempt to write scale: '{value}'"
+            )
+            return
+        
+        save_scale(numeric_value)
+        ScaleM_output.set(numeric_value)
+        result.set(numeric_value)
+        root.destroy()
+        
+        print(f"manual scale: {numeric_value}")
+        logger.debug(f"manual scale: {numeric_value}")
 
     ttk.Button(mainframe, text="Set", command=ScaleM_put).grid(column=0, row=1, sticky=E)
     ttk.Label(mainframe, text="Seted").grid(column=1, row=1, sticky=W)
