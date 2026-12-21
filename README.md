@@ -89,9 +89,12 @@ When using the Map Rangefinder:
    To use **Automatic mode (A)**, download **Tesseract OCR** from:  
    https://tesseract-ocr.com/#download  
 
-   After installation of OCR, either:  
+   After installation, either:  
+   - place Tesseract in the project directory, **or**  
    - add it to the system **PATH**.  
-   - download in the default download route:
+
+   > ⚠️ If Tesseract is not in the PATH, the installation directory must match (the default download route):
+   > 
      `C:\Program Files\Tesseract-OCR\`
    
    ![Auto scale](assets/6.JPG)
@@ -129,10 +132,9 @@ When using the Map Rangefinder:
 ## plans for future
 
 improve threading to hybrid aproach ThreadPoolExecutor + Queue
-process usage only for yolo rather then threads
+and posibly move from notepads to redis , multiprocessing only for yolo rather then threads
 improve model yolo
-change logic of development debuging to json to allow compiled program to affect logic
-in automatic take new screenshot of map rather then gather scale from old minimap 
+execution of file by using exe
 
 ## ⚠️ Disclaimer
 
